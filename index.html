@@ -529,9 +529,14 @@
       if (state.submitted) return;
       state.timerId = setInterval(() => {
         if (state.screen !== 'exam' || state.submitted) return;
-        if (state.secondsLeft > 0) state.secondsLeft--;
-        const el = document.getElementById('timerPill');
-        if (el) el.textContent = formatTime(state.secondsLeft);
+        if (state.secondsLeft > 0) {
+          state.secondsLeft--;
+          const el = document.getElementById('timerPill');
+          if (el) el.textContent = formatTime(state.secondsLeft);
+        }
+        if (state.secondsLeft <= 0) {
+          submitExam(true);
+        }
       }, 1000);
     }
 
@@ -618,10 +623,10 @@
       render();
     }
 
-    function submitExam() {
+    function submitExam(autoSubmit = false) {
       const allQs = state.examData.parts.flatMap(p => p.questions);
       const answeredCount = allQs.filter(isAnswered).length;
-      if (answeredCount < allQs.length) {
+      if (!autoSubmit && answeredCount < allQs.length) {
         if (!confirm(`Em mới làm ${answeredCount}/${allQs.length} câu. Vẫn muốn nộp bài chứ?`)) return;
       }
       state.submitted = true;
@@ -765,16 +770,8 @@
         }).join('') + `</div>`;
       }
 
-      const explainHtml = showDetail
+      const explainHtml = state.submitted
         ? `<div class="explain-box"><strong>Hướng dẫn / Đáp án:</strong>\n${escapeHtml(q.explain)}</div>`
-        : '';
-
-      const checkBtn = !state.submitted
-        ? `<div style="margin-top:10px;text-align:right">
-             <button type="button" class="btn btn-outline btn-sm" onclick="toggleReveal('${q.id}')">
-               ${state.revealed[q.id] ? 'Ẩn lời giải' : '💡 Xem đáp án'}
-             </button>
-           </div>`
         : '';
 
       return `
@@ -787,7 +784,6 @@
           ${q.image ? `<div class="q-img-wrap"><img src="${escapeHtml(q.image)}" alt="Hình minh họa" /></div>` : ''}
           ${renderTable(q.table)}
           ${body}
-          ${checkBtn}
           ${explainHtml}
         </div>
       `;
